@@ -11,6 +11,8 @@ import {
   Printer,
   AlertCircle,
   Clock,
+  Navigation,
+  ExternalLink,
 } from "lucide-react";
 import { TRIP_INFO, ITINERARY, CHECKLIST_ITEMS } from "../data/itinerary";
 
@@ -57,7 +59,15 @@ export default function TripPage() {
             <Home className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <div>
               <span className="text-emerald-300 block font-medium">Nơi lưu trú:</span>
-              <span>{TRIP_INFO.accommodation}</span>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Halora+Puluong+Retreat+Ban+Don"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-emerald-500/60 hover:text-emerald-200 inline-flex items-center gap-1"
+              >
+                {TRIP_INFO.accommodation}
+                <ExternalLink className="w-3 h-3" />
+              </a>
             </div>
           </div>
           <div className="flex items-start gap-2.5">
@@ -120,7 +130,7 @@ export default function TripPage() {
               </h2>
             </div>
 
-            <div className="space-y-5 relative before:absolute before:inset-0 before:ml-2.5 before:-translate-x-px before:h-full before:w-0.5 before:bg-stone-200">
+            <div className="space-y-6 relative before:absolute before:inset-0 before:ml-2.5 before:-translate-x-px before:h-full before:w-0.5 before:bg-stone-200">
               {dayPlan.activities.map((act, index) => (
                 <div key={index} className="relative pl-8">
                   <span className="absolute left-0 top-1.5 w-5 h-5 rounded-full bg-emerald-100 border-2 border-emerald-600 flex items-center justify-center">
@@ -141,8 +151,23 @@ export default function TripPage() {
                     {act.description}
                   </p>
 
+                  {act.mapUrl && (
+                    <div className="no-print mt-2.5">
+                      <a
+                        href={act.mapUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 px-3 py-1.5 rounded-lg transition"
+                      >
+                        <Navigation className="w-3.5 h-3.5 text-sky-600" />
+                        Mở bản đồ: {act.mapLabel || "Xem vị trí"}
+                        <ExternalLink className="w-3 h-3 opacity-70" />
+                      </a>
+                    </div>
+                  )}
+
                   {act.note && (
-                    <div className="mt-2 flex items-start gap-2 bg-amber-50 text-amber-900 text-xs p-2.5 rounded-lg border border-amber-200/70">
+                    <div className="mt-2.5 flex items-start gap-2 bg-amber-50 text-amber-900 text-xs p-2.5 rounded-lg border border-amber-200/70">
                       <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                       <span>{act.note}</span>
                     </div>
