@@ -3,6 +3,8 @@ export interface Activity {
   title: string;
   description: string;
   location?: string;
+  mapLabel?: string;
+  mapUrl?: string;
   note?: string;
 }
 
@@ -34,27 +36,37 @@ export const ITINERARY: DayPlan[] = [
         time: "07:00",
         title: "Xuất phát từ Hà Nội",
         description: "Di chuyển theo hướng Đại lộ Thăng Long – Cao tốc Hòa Lạc – Hòa Bình.",
+        mapLabel: "Cao tốc Hòa Lạc - Hòa Bình",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Cao+toc+Hoa+Lac+Hoa+Binh",
       },
       {
         time: "09:00 – 09:30",
         title: "Check-in Đèo Đá Trắng (Thung Khe)",
         description: "Nghỉ chân, chụp ảnh, cho các bé ăn nhẹ (ngô luộc, trứng nướng, cơm lam).",
+        mapLabel: "Đèo Đá Trắng (Thung Khe)",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Deo+Da+Trang+Thung+Khe+Mai+Chau",
         note: "Đỉnh đèo nhiều gió và sương mù, mặc áo ấm và trông chừng các bé gần lan can.",
       },
       {
         time: "10:30 – 13:30",
         title: "Tham quan & Ăn trưa tại Bản Lác (Mai Châu)",
         description: "Thuê xe điện dạo quanh bản (rất nhẹ nhàng cho trẻ nhỏ), ăn trưa đặc sản Thái (gà đồi, lợn mán, xôi ngũ sắc).",
+        mapLabel: "Bản Lác, Mai Châu",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Ban+Lac+Mai+Chau+Hoa+Binh",
       },
       {
         time: "13:30 – 15:00",
         title: "Di chuyển sang Pù Luông & Nhận phòng",
         description: "Đi theo tuyến QL15C (~45km đường đèo), nhận phòng tại Halora Puluong Retreat.",
+        mapLabel: "Halora Puluong Retreat",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Halora+Puluong+Retreat+Ban+Don",
       },
       {
         time: "16:00 – 18:00",
         title: "Dạo bộ quanh Bản Đôn",
         description: "Thong thả ngắm ruộng bậc thang và tận hưởng không khí vùng cao quanh khuôn viên resort.",
+        mapLabel: "Bản Đôn, Pù Luông",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Ban+Don+Pu+Luong+Ba+Thuoc",
       },
       {
         time: "19:00",
@@ -79,22 +91,30 @@ export const ITINERARY: DayPlan[] = [
         time: "09:00 – 11:30",
         title: "Đi Bè Tre Suối Chàm & Ngắm Guồng Nước",
         description: "Di chuyển ra khu vực Chiềng Lau, ngồi bè tre trôi nhẹ trên dòng suối êm ngắm guồng nước khổng lồ.",
+        mapLabel: "Bè tre Suối Chàm - Chiềng Lau",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Suoi+Cham+Pu+Luong+Ba+Thuoc",
         note: "Trải nghiệm an toàn, không mất sức, rất phù hợp với trẻ nhỏ.",
       },
       {
         time: "12:00 – 13:30",
         title: "Ăn trưa đặc sản địa phương",
         description: "Thưởng thức món vịt Cổ Lũng quay cùng các món đặc sản suối.",
+        mapLabel: "Khu vực Cổ Lũng, Pù Luông",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Co+Lung+Ba+Thuoc+Thanh+Hoa",
       },
       {
         time: "14:30 – 16:30",
         title: "Tham quan chân Thác Hiêu hoặc Nghỉ dưỡng",
         description: "Đi bộ đoạn ngắn ngắm chân thác (không leo tầng cao trơn trượt) hoặc quay về resort nghỉ ngơi, vui chơi tự do.",
+        mapLabel: "Thác Hiêu, Pù Luông",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Thac+Hieu+Pu+Luong+Ba+Thuoc",
       },
       {
         time: "19:00",
         title: "Ăn tối tại resort",
         description: "Đặt set lẩu gà đồi hoặc lẩu cá tầm cho buổi tối mùa đông.",
+        mapLabel: "Halora Puluong Retreat",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Halora+Puluong+Retreat+Ban+Don",
       },
     ],
   },
@@ -113,6 +133,8 @@ export const ITINERARY: DayPlan[] = [
         time: "08:45 – 09:45",
         title: "Khám phá phiên Chợ Phố Đoàn",
         description: "Chủ Nhật đúng phiên chợ chính vùng cao nhộn nhịp, cho các bé trải nghiệm văn hóa và mua quà địa phương.",
+        mapLabel: "Chợ Phố Đoàn",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Cho+Pho+Doan+Ba+Thuoc+Thanh+Hoa",
       },
       {
         time: "10:00 – 11:15",
@@ -123,16 +145,22 @@ export const ITINERARY: DayPlan[] = [
         time: "11:15 – 12:30",
         title: "Tham quan Suối Cá Thần Cẩm Lương",
         description: "Đường đi bộ bằng phẳng, ngắn; các bé thỏa thích ngắm hàng nghìn con cá lớn dưới suối.",
+        mapLabel: "Suối Cá Thần Cẩm Lương",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Suoi+Ca+Than+Cam+Luong+Cam+Thuy",
       },
       {
         time: "12:30 – 13:45",
         title: "Ăn trưa tại Cẩm Thủy",
         description: "Nghỉ ngơi và ăn trưa gần khu vực Suối Cá thần hoặc thị trấn Cẩm Thủy.",
+        mapLabel: "Thị trấn Phong Sơn, Cẩm Thủy",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Thi+tran+Phong+Son+Cam+Thuy+Thanh+Hoa",
       },
       {
         time: "14:00 – 17:00",
         title: "Lái xe về Hà Nội",
         description: "Di chuyển theo đường Hồ Chí Minh qua Cầu Xuân Mai về Hà Nội. Kết thúc chuyến đi.",
+        mapLabel: "Cầu Xuân Mai (Đường HCM)",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Cau+Xuan+Mai+Chuong+My+Ha+Noi",
       },
     ],
   },
