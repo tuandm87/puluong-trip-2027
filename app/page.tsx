@@ -13,6 +13,7 @@ import {
   Clock,
   Navigation,
   ExternalLink,
+  Zap,
 } from "lucide-react";
 import { TRIP_INFO, ITINERARY, CHECKLIST_ITEMS } from "../data/itinerary";
 
@@ -73,7 +74,7 @@ export default function TripPage() {
           <div className="flex items-start gap-2.5">
             <Car className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <div>
-              <span className="text-emerald-300 block font-medium">Cung đường:</span>
+              <span className="text-emerald-300 block font-medium">Cung đường (VinFast VF8):</span>
               <span className="block">Đi: {TRIP_INFO.routeOutbound}</span>
               <span className="block mt-0.5">Về: {TRIP_INFO.routeInbound}</span>
             </div>
@@ -133,8 +134,18 @@ export default function TripPage() {
             <div className="space-y-6 relative before:absolute before:inset-0 before:ml-2.5 before:-translate-x-px before:h-full before:w-0.5 before:bg-stone-200">
               {dayPlan.activities.map((act, index) => (
                 <div key={index} className="relative pl-8">
-                  <span className="absolute left-0 top-1.5 w-5 h-5 rounded-full bg-emerald-100 border-2 border-emerald-600 flex items-center justify-center">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-700" />
+                  <span
+                    className={`absolute left-0 top-1.5 w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                      act.isCharging
+                        ? "bg-teal-100 border-teal-600"
+                        : "bg-emerald-100 border-emerald-600"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        act.isCharging ? "bg-teal-700" : "bg-emerald-700"
+                      }`}
+                    />
                   </span>
 
                   <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -142,6 +153,12 @@ export default function TripPage() {
                       <Clock className="w-3 h-3" />
                       {act.time}
                     </span>
+                    {act.isCharging && (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800 bg-teal-100/80 border border-teal-200 px-2 py-0.5 rounded">
+                        <Zap className="w-3 h-3 text-teal-600 fill-teal-600" />
+                        Điểm sạc VF8
+                      </span>
+                    )}
                     <h3 className="font-semibold text-stone-900 text-base">
                       {act.title}
                     </h3>
@@ -151,15 +168,30 @@ export default function TripPage() {
                     {act.description}
                   </p>
 
+                  {act.chargingInfo && (
+                    <div className="mt-2.5 flex items-start gap-2 bg-teal-50 text-teal-950 text-xs p-3 rounded-lg border border-teal-200">
+                      <Zap className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">{act.chargingInfo}</span>
+                    </div>
+                  )}
+
                   {act.mapUrl && (
                     <div className="no-print mt-2.5">
                       <a
                         href={act.mapUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 px-3 py-1.5 rounded-lg transition"
+                        className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition ${
+                          act.isCharging
+                            ? "text-teal-800 bg-teal-50/70 hover:bg-teal-100 border-teal-300"
+                            : "text-sky-700 bg-sky-50 hover:bg-sky-100 border-sky-200/80"
+                        }`}
                       >
-                        <Navigation className="w-3.5 h-3.5 text-sky-600" />
+                        <Navigation
+                          className={`w-3.5 h-3.5 ${
+                            act.isCharging ? "text-teal-600" : "text-sky-600"
+                          }`}
+                        />
                         Mở bản đồ: {act.mapLabel || "Xem vị trí"}
                         <ExternalLink className="w-3 h-3 opacity-70" />
                       </a>
