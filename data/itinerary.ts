@@ -6,6 +6,8 @@ export interface Activity {
   mapLabel?: string;
   mapUrl?: string;
   note?: string;
+  isCharging?: boolean;
+  chargingInfo?: string;
 }
 
 export interface DayPlan {
@@ -18,7 +20,7 @@ export interface DayPlan {
 
 export const TRIP_INFO = {
   title: "Chuyến đi Pù Luông – Tết Dương Lịch 2027",
-  subtitle: "Gia đình 5 người (2 người lớn, 3 trẻ nhỏ) • Ô tô tự lái",
+  subtitle: "Gia đình 5 người (2 người lớn, 3 trẻ nhỏ) • VinFast VF8",
   duration: "3 Ngày 2 Đêm (01/01 – 03/01/2027)",
   accommodation: "Halora Puluong Retreat (Bản Đôn, Pù Luông)",
   routeOutbound: "Hà Nội → Đèo Đá Trắng → Mai Châu → QL15C → Halora Puluong (~185km)",
@@ -34,7 +36,7 @@ export const ITINERARY: DayPlan[] = [
     activities: [
       {
         time: "07:00",
-        title: "Xuất phát từ Hà Nội",
+        title: "Xuất phát từ Hà Nội (Pin 95% – 100%)",
         description: "Di chuyển theo hướng Đại lộ Thăng Long – Cao tốc Hòa Lạc – Hòa Bình.",
         mapLabel: "Cao tốc Hòa Lạc - Hòa Bình",
         mapUrl: "https://www.google.com/maps/search/?api=1&query=Cao+toc+Hoa+Lac+Hoa+Binh",
@@ -49,10 +51,12 @@ export const ITINERARY: DayPlan[] = [
       },
       {
         time: "10:30 – 13:30",
-        title: "Tham quan & Ăn trưa tại Bản Lác (Mai Châu)",
-        description: "Thuê xe điện dạo quanh bản (rất nhẹ nhàng cho trẻ nhỏ), ăn trưa đặc sản Thái (gà đồi, lợn mán, xôi ngũ sắc).",
-        mapLabel: "Bản Lác, Mai Châu",
-        mapUrl: "https://www.google.com/maps/search/?api=1&query=Ban+Lac+Mai+Chau+Hoa+Binh",
+        title: "Tham quan, Ăn trưa & Sạc bổ sung tại Mai Châu",
+        description: "Thuê xe điện dạo quanh Bản Lác (rất nhẹ nhàng cho trẻ nhỏ), ăn trưa đặc sản Thái (gà đồi, lợn mán, xôi ngũ sắc).",
+        isCharging: true,
+        chargingInfo: "Pin còn ~60%. Cắm sạc AC 20kW tại Chiềng Châu (sát Bản Lác) trong 2,5h ăn trưa hoặc sạc nhanh 60kW tại Nhà hàng 68 (Ngã ba Tòng Đậu) 20 phút lên ~85%.",
+        mapLabel: "Trạm sạc V-Green Nhà hàng 68 (Tòng Đậu, Mai Châu)",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Tram+sac+VinFast+Nha+hang+68+Tong+Dau+Mai+Chau",
       },
       {
         time: "13:30 – 15:00",
@@ -108,6 +112,7 @@ export const ITINERARY: DayPlan[] = [
         description: "Đi bộ đoạn ngắn ngắm chân thác (không leo tầng cao trơn trượt) hoặc quay về resort nghỉ ngơi, vui chơi tự do.",
         mapLabel: "Thác Hiêu, Pù Luông",
         mapUrl: "https://www.google.com/maps/search/?api=1&query=Thac+Hieu+Pu+Luong+Ba+Thuoc",
+        note: "Nếu chưa sạc ở Mai Châu và pin dưới 40%, có thể cắm sạc AC 11kW tại Thôn Đôn (Bản Đôn) vào buổi tối.",
       },
       {
         time: "19:00",
@@ -139,7 +144,7 @@ export const ITINERARY: DayPlan[] = [
       {
         time: "10:00 – 11:15",
         title: "Trả phòng & Di chuyển hướng Cẩm Thủy",
-        description: "Rời Pù Luông theo trục đường về Cẩm Thủy.",
+        description: "Rời Pù Luông theo trục QL217 về Cẩm Thủy (đi ngang trạm sạc nhanh 120kW Puluong Memory tại Điền Lư nếu cần dự phòng).",
       },
       {
         time: "11:15 – 12:30",
@@ -150,15 +155,17 @@ export const ITINERARY: DayPlan[] = [
       },
       {
         time: "12:30 – 13:45",
-        title: "Ăn trưa tại Cẩm Thủy",
-        description: "Nghỉ ngơi và ăn trưa gần khu vực Suối Cá thần hoặc thị trấn Cẩm Thủy.",
-        mapLabel: "Thị trấn Phong Sơn, Cẩm Thủy",
-        mapUrl: "https://www.google.com/maps/search/?api=1&query=Thi+tran+Phong+Son+Cam+Thuy+Thanh+Hoa",
+        title: "Sạc nhanh DC & Ăn trưa tại Cẩm Thủy",
+        description: "Nghỉ ngơi và ăn trưa gần khu vực Suối Cá thần hoặc thị trấn Phong Sơn (Cẩm Thủy).",
+        isCharging: true,
+        chargingInfo: "Điểm sạc chính chiều về: Ghé trạm sạc nhanh V-Green CHXD PVOIL Cẩm Ngọc (trụ 120kW & 60kW) sạc 25–30 phút từ ~40% lên 85% trong lúc ăn trưa.",
+        mapLabel: "Trạm sạc V-Green PVOIL Cẩm Ngọc, Cẩm Thủy",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=PVOIL+Cam+Ngoc+Cam+Thuy+Thanh+Hoa",
       },
       {
         time: "14:00 – 17:00",
         title: "Lái xe về Hà Nội",
-        description: "Di chuyển theo đường Hồ Chí Minh qua Cầu Xuân Mai về Hà Nội. Kết thúc chuyến đi.",
+        description: "Di chuyển theo đường Hồ Chí Minh qua Cầu Xuân Mai về Hà Nội (~140km, về nhà còn dư ~45–50% pin). Kết thúc chuyến đi.",
         mapLabel: "Cầu Xuân Mai (Đường HCM)",
         mapUrl: "https://www.google.com/maps/search/?api=1&query=Cau+Xuan+Mai+Chuong+My+Ha+Noi",
       },
@@ -167,10 +174,11 @@ export const ITINERARY: DayPlan[] = [
 ];
 
 export const CHECKLIST_ITEMS = [
+  "Sạc đầy pin VF8 lên 95–100% tại Hà Nội vào tối 31/12",
+  "Kiểm tra ứng dụng VinFast / V-Green & mang theo bộ sạc di động 2.2kW/3.5kW dự phòng",
   "Đặt trước bữa tối ngày 01/01 & 02/01 tại Halora Puluong Retreat",
   "Liên hệ đặt trước bè tre tại Suối Chàm (tránh chờ đợi dịp lễ)",
-  "Kiểm tra phanh, lốp, đèn sương mù và nước rửa kính ô tô",
+  "Kiểm tra áp suất lốp, đèn sương mù và nước rửa kính ô tô trước khi leo đèo",
   "Áo khoác ấm, mũ len, tất, giày thể thao chống trơn cho 3 bé",
   "Túi thuốc gia đình: hạ sốt, dầu tràm, thuốc chống say xe, băng cá nhân",
-  "Đồ ăn vặt, sữa, nước ấm mang theo trên xe cho trẻ nhỏ",
 ];
