@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Car,
   Calendar,
@@ -14,31 +14,162 @@ import {
   Navigation,
   ExternalLink,
   Zap,
+  Database,
+  Loader2,
 } from "lucide-react";
-import { TRIP_INFO, ITINERARY, CHECKLIST_ITEMS } from "../data/itinerary";
+
+interface TripInfo {
+  title: string;
+  subtitle: string;
+  duration: string;
+  accommodation: string;
+  route_outbound: string;
+  route_inbound: string;
+}
+
+interface Activity {
+  id: number;
+  day_number: number;
+  day_date: string;
+  day_title: string;
+  day_route: string;
+  sort_order: number;
+  time_range: string;
+  title: string;
+  description: string;
+  map_label?: string;
+  map_url?: string;
+  note?: string;
+  is_charging: boolean;
+  charging_info?: string;
+  option_group?: string;
+  option_label?: string;
+  is_selected: boolean;
+}
+
+interface ChecklistItem {
+  id: number;
+  label: string;
+  is_checked: boolean;
+}
 
 export default function TripPage() {
+  const [tripInfo, setTripInfo] = useState<TripInfo | null>(null);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
   const [selectedDay, setSelectedDay] = useState<number | "all">("all");
-  const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const toggleCheck = (idx: number) => {
-    setCheckedItems((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  useEffect(() => {
+    fetch("/api/trip")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.error) {
+          setError(data.error);
+        } else {
+          setTripInfo(data.tripInfo);
+          setActivities(data.activities || []);
+          setChecklist(data.checklist || []);
+        }
+      })
+      .catch(() => setError("Lỗi kết nối máy chủ"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const toggleCheck = async (item: ChecklistItem) => {
+    const nextState = !item.is_checked;
+    setChecklist((prev) =>
+      prev.map((c) => (c.id === item.id ? { ...c, is_checked: nextState } : c))
+    );
+    await fetch("/api/trip", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "toggle_checklist",
+        id: item.id,
+        is_checked: nextState,
+      }),
+    });
   };
 
+  const handleSelectOption = async (optionGroup: string, activityId: number) => {
+    setActivities((prev) =>
+      prev.map((act) =>
+        act.option_group === optionGroup
+          ? { ...act, is_selected: act.id === activityId }
+          : act
+      )
+    );
+    await fetch("/api/trip", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "select_option",
+        option_group: optionGroup,
+        id: activityId,
+      }),
+    });
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-emerald-800 gap-2">
+        <Loader2 className="w-5 h-5 animate-spin" />
+        <span className="text-sm font-medium">Đang tải lịch trình từ Neon Database...</span>
+      </div>
+    );
+  }
+
+  if (error || !tripInfo) {
+    return (
+      <div className="max-w-xl mx-auto mt-16 p-6 bg-red-50 border border-red-200 rounded-2xl text-red-900 text-sm">
+        <p className="font-bold mb-1">Chưa kết nối được cơ sở dữ liệu Neon</p>
+        <p>{error || "Vui lòng kiểm tra biến môi trường DATABASE_URL trên Vercel."}</p>
+      </div>
+    );
+  }
+
+  // Gom nhóm hoạt động theo ngày
+  const daysMap = new Map<
+    number,
+    { day: number; date: string; title: string; route: string; items: Activity[] }
+  >();
+
+  activities.forEach((act) => {
+    if (!daysMap.has(act.day_number)) {
+      daysMap.set(act.day_number, {
+        day: act.day_number,
+        date: act.day_date,
+        title: act.day_title,
+        route: act.day_route,
+        items: [],
+      });
+    }
+    daysMap.get(act.day_number)!.items.push(act);
+  });
+
+  const allDays = Array.from(daysMap.values());
   const filteredDays =
     selectedDay === "all"
-      ? ITINERARY
-      : ITINERARY.filter((d) => d.day === selectedDay);
+      ? allDays
+      : allDays.filter((d) => d.day === selectedDay);
 
   return (
     <main className="max-w-4xl mx-auto px-4 py-8 sm:py-12">
       {/* Header Banner */}
       <header className="bg-emerald-900 text-white rounded-2xl p-6 sm:p-8 shadow-lg mb-8">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <span className="inline-flex items-center gap-1.5 bg-emerald-800/80 text-emerald-100 text-xs font-medium px-3 py-1 rounded-full">
-            <Calendar className="w-3.5 h-3.5" />
-            {TRIP_INFO.duration}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 bg-emerald-800/80 text-emerald-100 text-xs font-medium px-3 py-1 rounded-full">
+              <Calendar className="w-3.5 h-3.5" />
+              {tripInfo.duration}
+            </span>
+            <span className="no-print inline-flex items-center gap-1 bg-teal-800/80 text-teal-100 text-xs font-medium px-2.5 py-1 rounded-full">
+              <Database className="w-3 h-3" />
+              Neon DB
+            </span>
+          </div>
           <button
             onClick={() => window.print()}
             className="no-print inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition"
@@ -49,10 +180,10 @@ export default function TripPage() {
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
-          {TRIP_INFO.title}
+          {tripInfo.title}
         </h1>
         <p className="text-emerald-100 text-sm sm:text-base mb-6">
-          {TRIP_INFO.subtitle}
+          {tripInfo.subtitle}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm bg-emerald-950/50 p-4 rounded-xl border border-emerald-800">
@@ -66,7 +197,7 @@ export default function TripPage() {
                 rel="noopener noreferrer"
                 className="underline decoration-emerald-500/60 hover:text-emerald-200 inline-flex items-center gap-1"
               >
-                {TRIP_INFO.accommodation}
+                {tripInfo.accommodation}
                 <ExternalLink className="w-3 h-3" />
               </a>
             </div>
@@ -75,8 +206,8 @@ export default function TripPage() {
             <Car className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <div>
               <span className="text-emerald-300 block font-medium">Cung đường (VinFast VF8):</span>
-              <span className="block">Đi: {TRIP_INFO.routeOutbound}</span>
-              <span className="block mt-0.5">Về: {TRIP_INFO.routeInbound}</span>
+              <span className="block">Đi: {tripInfo.route_outbound}</span>
+              <span className="block mt-0.5">Về: {tripInfo.route_inbound}</span>
             </div>
           </div>
         </div>
@@ -94,7 +225,7 @@ export default function TripPage() {
         >
           Tất cả 3 ngày
         </button>
-        {ITINERARY.map((d) => (
+        {allDays.map((d) => (
           <button
             key={d.day}
             onClick={() => setSelectedDay(d.day)}
@@ -111,104 +242,149 @@ export default function TripPage() {
 
       {/* Itinerary Timeline */}
       <div className="space-y-8 mb-10">
-        {filteredDays.map((dayPlan) => (
-          <section
-            key={dayPlan.day}
-            className="bg-white rounded-2xl p-6 shadow-sm border border-stone-200"
-          >
-            <div className="border-b border-stone-100 pb-4 mb-5">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded">
-                  Ngày {dayPlan.day} • {dayPlan.date}
-                </span>
-                <span className="text-xs text-stone-500 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-stone-400" />
-                  {dayPlan.route}
-                </span>
-              </div>
-              <h2 className="text-xl font-bold text-stone-900 mt-2">
-                {dayPlan.title}
-              </h2>
-            </div>
+        {filteredDays.map((dayPlan) => {
+          const renderedGroups = new Set<string>();
 
-            <div className="space-y-6 relative before:absolute before:inset-0 before:ml-2.5 before:-translate-x-px before:h-full before:w-0.5 before:bg-stone-200">
-              {dayPlan.activities.map((act, index) => (
-                <div key={index} className="relative pl-8">
-                  <span
-                    className={`absolute left-0 top-1.5 w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                      act.isCharging
-                        ? "bg-teal-100 border-teal-600"
-                        : "bg-emerald-100 border-emerald-600"
-                    }`}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        act.isCharging ? "bg-teal-700" : "bg-emerald-700"
-                      }`}
-                    />
+          return (
+            <section
+              key={dayPlan.day}
+              className="bg-white rounded-2xl p-6 shadow-sm border border-stone-200"
+            >
+              <div className="border-b border-stone-100 pb-4 mb-5">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded">
+                    Ngày {dayPlan.day} • {dayPlan.date}
                   </span>
+                  <span className="text-xs text-stone-500 flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-stone-400" />
+                    {dayPlan.route}
+                  </span>
+                </div>
+                <h2 className="text-xl font-bold text-stone-900 mt-2">
+                  {dayPlan.title}
+                </h2>
+              </div>
 
-                  <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">
-                      <Clock className="w-3 h-3" />
-                      {act.time}
-                    </span>
-                    {act.isCharging && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800 bg-teal-100/80 border border-teal-200 px-2 py-0.5 rounded">
-                        <Zap className="w-3 h-3 text-teal-600 fill-teal-600" />
-                        Điểm sạc VF8
-                      </span>
-                    )}
-                    <h3 className="font-semibold text-stone-900 text-base">
-                      {act.title}
-                    </h3>
-                  </div>
+              <div className="space-y-6 relative before:absolute before:inset-0 before:ml-2.5 before:-translate-x-px before:h-full before:w-0.5 before:bg-stone-200">
+                {dayPlan.items.map((act) => {
+                  // Nếu hoạt động thuộc nhóm lựa chọn (option_group), chỉ hiển thị phương án đang được chọn kèm thanh chuyển đổi
+                  let groupOptions: Activity[] = [];
+                  if (act.option_group) {
+                    if (renderedGroups.has(act.option_group)) return null;
+                    renderedGroups.add(act.option_group);
+                    groupOptions = dayPlan.items.filter(
+                      (i) => i.option_group === act.option_group
+                    );
+                  }
 
-                  <p className="text-stone-600 text-sm leading-relaxed">
-                    {act.description}
-                  </p>
+                  const activeAct =
+                    groupOptions.length > 0
+                      ? groupOptions.find((o) => o.is_selected) || groupOptions[0]
+                      : act;
 
-                  {act.chargingInfo && (
-                    <div className="mt-2.5 flex items-start gap-2 bg-teal-50 text-teal-950 text-xs p-3 rounded-lg border border-teal-200">
-                      <Zap className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
-                      <span className="leading-relaxed">{act.chargingInfo}</span>
-                    </div>
-                  )}
-
-                  {act.mapUrl && (
-                    <div className="no-print mt-2.5">
-                      <a
-                        href={act.mapUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition ${
-                          act.isCharging
-                            ? "text-teal-800 bg-teal-50/70 hover:bg-teal-100 border-teal-300"
-                            : "text-sky-700 bg-sky-50 hover:bg-sky-100 border-sky-200/80"
+                  return (
+                    <div key={activeAct.id} className="relative pl-8">
+                      <span
+                        className={`absolute left-0 top-1.5 w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                          activeAct.is_charging
+                            ? "bg-teal-100 border-teal-600"
+                            : "bg-emerald-100 border-emerald-600"
                         }`}
                       >
-                        <Navigation
-                          className={`w-3.5 h-3.5 ${
-                            act.isCharging ? "text-teal-600" : "text-sky-600"
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            activeAct.is_charging ? "bg-teal-700" : "bg-emerald-700"
                           }`}
                         />
-                        Mở bản đồ: {act.mapLabel || "Xem vị trí"}
-                        <ExternalLink className="w-3 h-3 opacity-70" />
-                      </a>
-                    </div>
-                  )}
+                      </span>
 
-                  {act.note && (
-                    <div className="mt-2.5 flex items-start gap-2 bg-amber-50 text-amber-900 text-xs p-2.5 rounded-lg border border-amber-200/70">
-                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                      <span>{act.note}</span>
+                      {groupOptions.length > 1 && (
+                        <div className="no-print mb-2.5 inline-flex flex-wrap gap-1.5 bg-stone-100 p-1 rounded-lg border border-stone-200">
+                          {groupOptions.map((opt) => (
+                            <button
+                              key={opt.id}
+                              onClick={() =>
+                                handleSelectOption(opt.option_group!, opt.id)
+                              }
+                              className={`text-xs px-2.5 py-1 rounded-md font-medium transition ${
+                                opt.id === activeAct.id
+                                  ? "bg-white text-emerald-800 shadow-sm"
+                                  : "text-stone-600 hover:text-stone-900"
+                              }`}
+                            >
+                              {opt.option_label || opt.title}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">
+                          <Clock className="w-3 h-3" />
+                          {activeAct.time_range}
+                        </span>
+                        {activeAct.is_charging && (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800 bg-teal-100/80 border border-teal-200 px-2 py-0.5 rounded">
+                            <Zap className="w-3 h-3 text-teal-600 fill-teal-600" />
+                            Điểm sạc VF8
+                          </span>
+                        )}
+                        <h3 className="font-semibold text-stone-900 text-base">
+                          {activeAct.title}
+                        </h3>
+                      </div>
+
+                      <p className="text-stone-600 text-sm leading-relaxed">
+                        {activeAct.description}
+                      </p>
+
+                      {activeAct.charging_info && (
+                        <div className="mt-2.5 flex items-start gap-2 bg-teal-50 text-teal-950 text-xs p-3 rounded-lg border border-teal-200">
+                          <Zap className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+                          <span className="leading-relaxed">
+                            {activeAct.charging_info}
+                          </span>
+                        </div>
+                      )}
+
+                      {activeAct.map_url && (
+                        <div className="no-print mt-2.5">
+                          <a
+                            href={activeAct.map_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition ${
+                              activeAct.is_charging
+                                ? "text-teal-800 bg-teal-50/70 hover:bg-teal-100 border-teal-300"
+                                : "text-sky-700 bg-sky-50 hover:bg-sky-100 border-sky-200/80"
+                            }`}
+                          >
+                            <Navigation
+                              className={`w-3.5 h-3.5 ${
+                                activeAct.is_charging
+                                  ? "text-teal-600"
+                                  : "text-sky-600"
+                              }`}
+                            />
+                            Mở bản đồ: {activeAct.map_label || "Xem vị trí"}
+                            <ExternalLink className="w-3 h-3 opacity-70" />
+                          </a>
+                        </div>
+                      )}
+
+                      {activeAct.note && (
+                        <div className="mt-2.5 flex items-start gap-2 bg-amber-50 text-amber-900 text-xs p-2.5 rounded-lg border border-amber-200/70">
+                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                          <span>{activeAct.note}</span>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-        ))}
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
       </div>
 
       {/* Interactive Checklist */}
@@ -217,33 +393,30 @@ export default function TripPage() {
           Danh sách việc cần chuẩn bị trước chuyến đi
         </h2>
         <p className="text-xs text-stone-500 mb-4">
-          Click vào từng mục để đánh dấu hoàn thành
+          Tự động đồng bộ trạng thái lên Neon Database khi bạn tích chọn
         </p>
 
         <ul className="space-y-2.5">
-          {CHECKLIST_ITEMS.map((item, idx) => {
-            const isChecked = !!checkedItems[idx];
-            return (
-              <li
-                key={idx}
-                onClick={() => toggleCheck(idx)}
-                className="flex items-start gap-3 p-2.5 rounded-lg hover:bg-stone-50 cursor-pointer transition select-none"
+          {checklist.map((item) => (
+            <li
+              key={item.id}
+              onClick={() => toggleCheck(item)}
+              className="flex items-start gap-3 p-2.5 rounded-lg hover:bg-stone-50 cursor-pointer transition select-none"
+            >
+              {item.is_checked ? (
+                <CheckSquare className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+              ) : (
+                <Square className="w-5 h-5 text-stone-400 shrink-0 mt-0.5" />
+              )}
+              <span
+                className={`text-sm ${
+                  item.is_checked ? "line-through text-stone-400" : "text-stone-700"
+                }`}
               >
-                {isChecked ? (
-                  <CheckSquare className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                ) : (
-                  <Square className="w-5 h-5 text-stone-400 shrink-0 mt-0.5" />
-                )}
-                <span
-                  className={`text-sm ${
-                    isChecked ? "line-through text-stone-400" : "text-stone-700"
-                  }`}
-                >
-                  {item}
-                </span>
-              </li>
-            );
-          })}
+                {item.label}
+              </span>
+            </li>
+          ))}
         </ul>
       </section>
     </main>
