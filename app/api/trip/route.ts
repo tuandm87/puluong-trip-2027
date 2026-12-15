@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getDb } from "../../../lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,6 @@ export async function PATCH(request: Request) {
     const body = await request.json();
     const sql = getDb();
 
-    // Cập nhật trạng thái tích chọn của checklist
     if (body.type === "toggle_checklist") {
       await sql`
         UPDATE checklist_items
@@ -39,7 +38,6 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: true });
     }
 
-    // Chuyển đổi phương án lựa chọn (ví dụ chiều Ngày 2)
     if (body.type === "select_option") {
       await sql`
         UPDATE activities
