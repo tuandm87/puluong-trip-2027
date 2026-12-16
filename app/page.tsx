@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   Car,
   Calendar,
@@ -16,6 +16,10 @@ import {
   Zap,
   Database,
   Loader2,
+  Sparkles,
+  Send,
+  X,
+  MessageSquare,
 } from "lucide-react";
 
 interface TripInfo {
@@ -53,6 +57,12 @@ interface ChecklistItem {
   is_checked: boolean;
 }
 
+interface ChatMessage {
+  role: "user" | "assistant";
+  text: string;
+  updated?: boolean;
+}
+
 export default function TripPage() {
   const [tripInfo, setTripInfo] = useState<TripInfo | null>(null);
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -61,21 +71,43 @@ export default function TripPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // State cho khung chat Gemini
+  const [chatOpen, setChatOpen] = useState(false);
+  const [inputMsg, setInputMsg] = useState("");
+  const [sending, setSending] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      role: "assistant",
+      text: "Chào bạn! Mình là trợ lý Gemini cho chuyến đi Pù Luông bằng VinFast VF8. Bạn có thể hỏi về trạm sạc, quán ăn, thời tiết, hoặc yêu cầu mình sửa/thêm trực tiếp lịch trình và checklist nhé.",
+    },
+  ]);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const fetchTripData = async () => {
+    try {
+      const res = await fetch("/api/trip");
+      const data = await res.json();
+      if (data.error) {
+        setError(data.error);
+      } else {
+        setTripInfo(data.tripInfo);
+        setActivities(data.activities || []);
+        setChecklist(data.checklist || []);
+      }
+    } catch {
+      setError("Lỗi kết nối máy chủ");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    fetch("/api/trip")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.error) {
-          setError(data.error);
-        } else {
-          setTripInfo(data.tripInfo);
-          setActivities(data.activities || []);
-          setChecklist(data.checklist || []);
-        }
-      })
-      .catch(() => setError("Lỗi kết nối máy chủ"))
-      .finally(() => setLoading(false));
+    fetchTripData();
   }, []);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, chatOpen]);
 
   const toggleCheck = async (item: ChecklistItem) => {
     const nextState = !item.is_checked;
@@ -112,6 +144,51 @@ export default function TripPage() {
     });
   };
 
+  const handleSendChat = async (e?: React.FormEvent, presetPrompt?: string) => {
+    e?.preventDefault();
+    const text = (presetPrompt ?? inputMsg).trim();
+    if (!text || sending) return;
+
+    setMessages((prev) => [...prev, { role: "user", text }]);
+    if (!presetPrompt) setInputMsg("");
+    setSending(true);
+
+    try {
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        setMessages((prev) => [
+          ...prev,
+          { role: "assistant", text: `Lỗi: ${data.error}` },
+        ]);
+      } else {
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            text: data.reply,
+            updated: data.dbUpdated,
+          },
+        ]);
+        if (data.dbUpdated) {
+          await fetchTripData();
+        }
+      }
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", text: "Không thể kết nối tới trợ lý Gemini." },
+      ]);
+    } finally {
+      setSending(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-emerald-800 gap-2">
@@ -130,7 +207,6 @@ export default function TripPage() {
     );
   }
 
-  // Gom nhóm hoạt động theo ngày
   const daysMap = new Map<
     number,
     { day: number; date: string; title: string; route: string; items: Activity[] }
@@ -156,7 +232,7 @@ export default function TripPage() {
       : allDays.filter((d) => d.day === selectedDay);
 
   return (
-    <main className="max-w-4xl mx-auto px-4 py-8 sm:py-12">
+    <main className="max-w-4xl mx-auto px-4 py-8 sm:py-12 pb-24">
       {/* Header Banner */}
       <header className="bg-emerald-900 text-white rounded-2xl p-6 sm:p-8 shadow-lg mb-8">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -167,16 +243,25 @@ export default function TripPage() {
             </span>
             <span className="no-print inline-flex items-center gap-1 bg-teal-800/80 text-teal-100 text-xs font-medium px-2.5 py-1 rounded-full">
               <Database className="w-3 h-3" />
-              Neon DB
+              Neon + Gemini
             </span>
           </div>
-          <button
-            onClick={() => window.print()}
-            className="no-print inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            In / Lưu PDF
-          </button>
+          <div className="no-print flex items-center gap-2">
+            <button
+              onClick={() => setChatOpen(true)}
+              className="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-semibold px-3 py-1.5 rounded-lg transition shadow-sm"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Hỏi / Sửa với Gemini
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              In / Lưu PDF
+            </button>
+          </div>
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
@@ -267,7 +352,6 @@ export default function TripPage() {
 
               <div className="space-y-6 relative before:absolute before:inset-0 before:ml-2.5 before:-translate-x-px before:h-full before:w-0.5 before:bg-stone-200">
                 {dayPlan.items.map((act) => {
-                  // Nếu hoạt động thuộc nhóm lựa chọn (option_group), chỉ hiển thị phương án đang được chọn kèm thanh chuyển đổi
                   let groupOptions: Activity[] = [];
                   if (act.option_group) {
                     if (renderedGroups.has(act.option_group)) return null;
@@ -419,6 +503,114 @@ export default function TripPage() {
           ))}
         </ul>
       </section>
+
+      {/* Floating Gemini Assistant Button */}
+      {!chatOpen && (
+        <button
+          onClick={() => setChatOpen(true)}
+          className="no-print fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 bg-emerald-800 hover:bg-emerald-700 text-white px-4 py-3 rounded-full shadow-xl border border-emerald-600 transition"
+        >
+          <Sparkles className="w-4 h-4 text-amber-300" />
+          <span className="text-sm font-medium">Trợ lý Gemini</span>
+        </button>
+      )}
+
+      {/* Gemini Chat Drawer */}
+      {chatOpen && (
+        <div className="no-print fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] sm:w-96 bg-white rounded-2xl shadow-2xl border border-stone-200 flex flex-col overflow-hidden max-h-[80vh]">
+          <div className="bg-emerald-900 text-white px-4 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-amber-300" />
+              <span className="font-semibold text-sm">Trợ lý Lịch Trình Gemini</span>
+            </div>
+            <button
+              onClick={() => setChatOpen(false)}
+              className="text-emerald-200 hover:text-white p-1 rounded-lg"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-3.5 overflow-y-auto space-y-3 flex-1 bg-stone-50 min-h-[260px]">
+            {messages.map((m, idx) => (
+              <div
+                key={idx}
+                className={`flex flex-col ${
+                  m.role === "user" ? "items-end" : "items-start"
+                }`}
+              >
+                <div
+                  className={`px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed max-w-[88%] ${
+                    m.role === "user"
+                      ? "bg-emerald-700 text-white rounded-br-sm"
+                      : "bg-white text-stone-800 border border-stone-200 rounded-bl-sm shadow-sm"
+                  }`}
+                >
+                  {m.text}
+                </div>
+                {m.updated && (
+                  <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">
+                    <Database className="w-3 h-3" />
+                    Đã lưu thay đổi vào Neon DB
+                  </span>
+                )}
+              </div>
+            ))}
+            {sending && (
+              <div className="flex items-center gap-2 text-xs text-stone-500 pl-1">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700" />
+                <span>Gemini đang xử lý...</span>
+              </div>
+            )}
+            <div ref={chatEndRef} />
+          </div>
+
+          {/* Gợi ý nhanh */}
+          <div className="px-3 py-2 bg-white border-t border-stone-100 flex gap-1.5 overflow-x-auto">
+            <button
+              type="button"
+              onClick={() =>
+                handleSendChat(undefined, "Gợi ý quán ăn trưa ngon ở Bản Lác cho trẻ nhỏ")
+              }
+              className="shrink-0 text-[11px] bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition"
+            >
+              Quán ăn Bản Lác?
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                handleSendChat(
+                  undefined,
+                  "Thêm việc mang sạc dự phòng và áo mưa vào checklist"
+                )
+              }
+              className="shrink-0 text-[11px] bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition"
+            >
+              + Thêm vào checklist
+            </button>
+          </div>
+
+          <form
+            onSubmit={handleSendChat}
+            className="p-2.5 bg-white border-t border-stone-200 flex items-center gap-2"
+          >
+            <input
+              type="text"
+              value={inputMsg}
+              onChange={(e) => setInputMsg(e.target.value)}
+              placeholder="Hỏi đáp hoặc yêu cầu sửa lịch trình..."
+              className="flex-1 text-xs sm:text-sm bg-stone-100 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+            <button
+              type="submit"
+              disabled={sending || !inputMsg.trim()}
+              className="bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white p-2 rounded-xl transition"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </div>
+      )}
     </main>
   );
 }
